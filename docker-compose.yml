@@ -1,0 +1,39 @@
+version: '3.8'
+
+services:
+  # 1. Aplikasi Next.js (Web & API)
+  nextjs_app:
+    build: 
+      context: .
+      dockerfile: Dockerfile.nextjs
+    container_name: nextjs_app
+    restart: always
+    ports:
+      - "3000:3000" # Web bisa diakses di localhost:3000
+    volumes:
+      - ./prisma/dev.db:/app/prisma/dev.db # Database
+      - ./hls_output:/app/public/hls       # Folder video (Dishare ke public)
+      # Agar perubahan coding di Mac langsung terlihat di web:
+      - ./src:/app/src
+      - ./public:/app/public
+    environment:
+      - DATABASE_URL=file:./dev.db
+      - JWT_SECRET=rahasia-macbook
+
+  # 2. Python Engine (YOLO)
+  python_engine:
+    build: ./python-engine
+    container_name: python_engine
+    # TIDAK PERLU 'runtime: nvidia' UNTUK MAC
+    volumes:
+      - ./hls_output:/app/hls_output   # Folder video (Dishare ke python)
+      - ./saved_videos:/app/recordings
+      # Agar perubahan script python langsung update:
+      - ./python-engine/process_cctv.py:/app/process_cctv.py
+    environment:
+      - API_URL=http://nextjs_app:3000/api/log
+      # GANTI URL RTSP INI DENGAN PUNYA ANDA
+      - RTSP_URL=rtsp://username:password@192.168.x.x:554/stream
+      - CAMERA_ID=cctv1
+    depends_on:
+      - nextjs_app

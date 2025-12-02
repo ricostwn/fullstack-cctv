@@ -1,0 +1,15 @@
+FROM node:18-alpine
+WORKDIR /app
+# Salin package json dulu
+COPY package*.json ./
+# Install dependencies
+RUN npm install
+
+# Salin semua kode
+COPY . .
+
+# Generate database client
+RUN npx prisma generate
+
+# Jalankan server dev (untuk development)
+CMD ["npm", "run", "dev"]
